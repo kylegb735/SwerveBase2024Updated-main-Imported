@@ -10,5 +10,9 @@ void ArmSubsystem::TurnToAngle(double angle){
     KGBServo.SetPosition((angle+1)/2);
 }
 
+void ArmSubsystem::TurnToAngleButton(double angle){
+    KGBServo.SetAngle(angle);
+}
+
 // This method will be called once per scheduler run
 void ArmSubsystem::Periodic() {}

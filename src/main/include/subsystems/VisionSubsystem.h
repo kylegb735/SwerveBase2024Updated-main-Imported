@@ -17,6 +17,11 @@ class VisionSubsystem : public frc2::SubsystemBase {
         std::vector<double> getRelativePose();
         double getTagX();
         double getTagY();
-        // std::vector<double> getfiducials();
+        int getID();
+        void AddLimelightVision();
+
+        DriveSubsystem* m_drive;
+
+        // frc::Pose2d getBotPose2d();
         // double getID();
 };

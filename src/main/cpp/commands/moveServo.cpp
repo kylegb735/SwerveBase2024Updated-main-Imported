@@ -4,7 +4,7 @@
 
 #include "commands/moveServo.h"
 
-moveServo::moveServo(ArmSubsystem* arm): m_arm(arm) {
+moveServo::moveServo(ArmSubsystem* arm, double angle): m_arm(arm), m_angle(angle) {
   // Use addRequirements() here to declare subsystem dependencies.
   AddRequirements(m_arm);
 }
@@ -14,6 +14,7 @@ void moveServo::Initialize() {}
 
 // Called repeatedly when this Command is scheduled to run
 void moveServo::Execute() {
+  m_arm->TurnToAngleButton(m_angle);
 }
 
 // Called once the command ends or is interrupted.

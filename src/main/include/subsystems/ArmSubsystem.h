@@ -18,7 +18,10 @@ class ArmSubsystem : public frc2::SubsystemBase {
    */
   void Periodic() override;
 
+  void TurnToAngleButton(double angle);
   void TurnToAngle(double angle);
+
+
 
  private:
   // Components (e.g. motor controllers and sensors) should generally be

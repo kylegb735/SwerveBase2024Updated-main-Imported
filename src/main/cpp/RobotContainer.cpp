@@ -27,6 +27,7 @@
 #include <frc2/command/SwerveControllerCommand.h>
 #include <pathplanner/lib/auto/AutoBuilder.h>
 #include "commands/AutoAlign.h"
+#include "commands/moveServo.h"
 
 using namespace DriveConstants;
 using namespace pathplanner;
@@ -63,21 +64,25 @@ RobotContainer::RobotContainer() {
   //     },
   //     {&m_drive}));
 
-  m_arm.SetDefaultCommand(frc2::RunCommand(
-    [this]{
-      m_arm.TurnToAngle(m_driverController.GetRawAxis(1));
-    },
-  {&m_arm}));
+  // m_arm.SetDefaultCommand(frc2::RunCommand(
+  //   [this]{
+  //     m_arm.TurnToAngle(m_driverController.GetRawAxis(1));
+  //   },
+  // {&m_arm}));
 
 };
 
 void RobotContainer::ConfigureButtonBindings() {
-
   frc2::JoystickButton(&m_driverController, 4).OnTrue(frc2::cmd::RunOnce([this]{m_drive.ZeroHeading();}));
   frc2::JoystickButton(&m_driverController, 6).OnTrue(frc2::cmd::RunOnce([this]{m_drive.GetCurrentCommand()->Cancel();}));
   // frc2::JoystickButton(&m_driverController, 1).WhileTrue(AutoAlign(&m_drive, &m_vision).ToPtr());
-  frc2::JoystickButton(&m_driverController, 1).OnTrue(frc2::cmd::RunOnce([this]{m_arm.TurnToAngle(0);}));
-  frc2::JoystickButton(&m_driverController, 2).OnTrue(frc2::cmd::RunOnce([this]{m_arm.TurnToAngle(0.5);}));
+  // yaksh team
+  // frc2::JoystickButton(&m_driverController, 2).OnTrue(moveServo(&m_arm, 45.0).ToPtr());
+  // frc2::JoystickButton(&m_driverController, 1).OnTrue(moveServo(&m_arm, 0.0).ToPtr());
+  // yaksh's team
+  frc2::JoystickButton(&m_driverController, 2).OnTrue(moveServo(&m_arm, 45.0).ToPtr());
+  frc2::JoystickButton(&m_driverController, 1).OnTrue(moveServo(&m_arm, 0.0).ToPtr());
+
   
   //frc2::Trigger([this]{return m_copilotController.GetRawAxis(2)>0.1;}).WhileTrue(frc2::cmd::Run([this]{m_conveyer.RunConveyer();},{&m_conveyer}));
   //frc2::Trigger([this]{return m_copilotController.GetRawAxis(3)>0.1;}).WhileTrue(frc2::cmd::Run([this]{m_conveyer.RunConveyer(true);},{&m_conveyer}));

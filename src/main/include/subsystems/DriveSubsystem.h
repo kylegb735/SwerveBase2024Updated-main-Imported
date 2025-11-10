@@ -37,7 +37,9 @@ class DriveSubsystem : public frc2::SubsystemBase {
   SwerveModule m_rearLeft;
   SwerveModule m_frontRight;
   SwerveModule m_rearRight;
-
+  
+  std::array<double, 3> stateStdDevs{0.05, 0.05, 0.05};   // x, y (m), theta (rad) - odometry uncertainty
+  std::array<double, 3> visionStdDevs{0.3, 0.3, 0.2};  // x, y (m), theta (rad) - vision uncertainty
   VisionSubsystem m_vision;
 
   frc::Field2d m_field;
@@ -131,6 +133,7 @@ class DriveSubsystem : public frc2::SubsystemBase {
   void Add();
   void AutoAlign(double tx, double x, double y);
   double gyroSetpoint = 15;
+  void AddLimelightVision();
 
   frc::ChassisSpeeds getRobotRelativeSpeeds();
 

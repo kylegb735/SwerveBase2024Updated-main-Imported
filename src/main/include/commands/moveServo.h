@@ -6,6 +6,7 @@
 
 #include <frc2/command/Command.h>
 #include <frc2/command/CommandHelper.h>
+#include <subsystems/ArmSubsystem.h>
 
 /**
  * An example command.
@@ -20,8 +21,9 @@ class moveServo
   /* You should consider using the more terse Command factories API instead
    * https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands
    */
-  moveServo();
-
+  moveServo(ArmSubsystem* arm, double angle);
+  ArmSubsystem* m_arm;
+  double m_angle;
   void Initialize() override;
 
   void Execute() override;
