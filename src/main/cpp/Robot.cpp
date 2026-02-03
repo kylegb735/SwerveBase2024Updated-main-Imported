@@ -5,6 +5,7 @@
 #include <cameraserver/CameraServer.h>
 #include <frc/smartdashboard/SmartDashboard.h>
 #include <frc2/command/CommandScheduler.h>
+#include <frc/DigitalInput.h>
 
 
 void Robot::RobotInit() {
@@ -42,6 +43,16 @@ void Robot::RobotPeriodic() {
   frc::SmartDashboard::PutNumber("TX", m_container.m_vision.getTX());
   frc::SmartDashboard::PutNumber("TY", m_container.m_vision.getTY());
   frc::SmartDashboard::PutNumber("distance", m_container.m_vision.getDistance(26));
+  frc::SmartDashboard::PutNumber("turrent", m_container.m_turret.readEncoder());
+  frc::SmartDashboard::PutNumber("turret degrees", m_container.m_turret.getDegrees());
+    // frc::SmartDashboard::PutNumber("turret pid", m_container.m_turret.autoLock());
+  frc::SmartDashboard::PutNumber("turret resets", m_container.m_turret.resets);
+  frc::SmartDashboard::PutBoolean("turret wrap", m_container.m_turret.wrap);
+  frc::SmartDashboard::PutData("Field", &m_container.m_drive.m_field);
+  frc::SmartDashboard::PutBoolean("Limit switch", m_container.m_turret.m_limitSwitch.Get());
+  frc::SmartDashboard::PutNumber("TV", m_container.m_vision.getTV());
+
+
   // frc::SmartDashboard::PutNumber("ID", m_container.m_vision.getID());
 
 }
@@ -80,6 +91,8 @@ void Robot::TeleopInit() {
   m_container.m_drive.ZeroHeading();
   m_container.m_drive.ResetEncoders();
   m_container.m_drive.ResetOdometry(frc::Pose2d{0_m,0_m,frc::Rotation2d{0_deg}});
+  m_container.m_turret.resetDown = false;
+  m_container.m_turret.resetUp = false;
 
   // This makes sure that the autonomous stops running when
   // teleop starts running. If you want the autonomous to

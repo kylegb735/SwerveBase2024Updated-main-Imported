@@ -37,10 +37,11 @@ class DriveSubsystem : public frc2::SubsystemBase {
   SwerveModule m_rearLeft;
   SwerveModule m_frontRight;
   SwerveModule m_rearRight;
-  
+
   std::array<double, 3> stateStdDevs{0.05, 0.05, 0.05};   // x, y (m), theta (rad) - odometry uncertainty
-  std::array<double, 3> visionStdDevs{0.3, 0.3, 0.2};  // x, y (m), theta (rad) - vision uncertainty
-  VisionSubsystem m_vision;
+  std::array<double, 3> visionStdDevs{0.3, 0.3, 0.2};
+
+  VisionSubsystem* m_vision;
 
   frc::Field2d m_field;
 
@@ -77,7 +78,7 @@ class DriveSubsystem : public frc2::SubsystemBase {
              units::meters_per_second_t ySpeed, units::radians_per_second_t rot,
              bool fieldRelative);
 
-  void DriveWithJoysticks(double xJoy, double yJoy, double rotJoy, bool fieldRelative, bool halfSpeed);
+  void DriveWithJoysticks(double xJoy, double yJoy, double rotJoy, bool fieldRelative);
   /**
    * Resets the drive encoders to currently read a position of 0.
    */
@@ -148,6 +149,14 @@ class DriveSubsystem : public frc2::SubsystemBase {
   frc::PIDController speedyPID{
     0.6,0,0.0
   };
+
+
+//   frc::Pose2d targetPose(
+//    2.5_m,
+//    0_m,
+//   frc::Rotation2d{0_deg}
+// );
+
 
   units::meter_t kTrackWidth =
       0.5207_m;  // Distance between centers of right and left wheels on robot

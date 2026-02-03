@@ -52,17 +52,17 @@ RobotContainer::RobotContainer() {
   // Turning is controlled by the X axis of the right stick.
   
   //Set defualt command for driving the robot
-  // m_drive.SetDefaultCommand(frc2::RunCommand(
-  //     [this] {
-  //       // m_drive.Drive(
-  //       //     units::meters_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(1),0.05)},
-  //       //     units::meters_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(0),0.05)},
-  //       //     units::radians_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(4),0.05)}, true);
-  //       m_drive.DriveWithJoysticks(
-  //        -m_driverController.GetRawAxis(1),-m_driverController.GetRawAxis(0),-m_driverController.GetRawAxis(4),true, m_driverController.GetRawButton(5));
+  m_drive.SetDefaultCommand(frc2::RunCommand(
+      [this] {
+        // m_drive.Drive(
+        //     units::meters_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(1),0.05)},
+        //     units::meters_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(0),0.05)},
+        //     units::radians_per_second_t{frc::ApplyDeadband(-m_driverController.GetRawAxis(4),0.05)}, true);
+        m_drive.DriveWithJoysticks(
+         -m_driverController.GetRawAxis(1),-m_driverController.GetRawAxis(0),-m_driverController.GetRawAxis(4),true);
               
-  //     },
-  //     {&m_drive}));
+      },
+      {&m_drive}));
 
   // m_arm.SetDefaultCommand(frc2::RunCommand(
   //   [this]{
@@ -70,21 +70,30 @@ RobotContainer::RobotContainer() {
   //   },
   // {&m_arm}));
 
+  m_turret.SetDefaultCommand(frc2::RunCommand(
+    [this]{
+      m_turret.rotate(m_driverController.GetRawAxis(2), m_driverController.GetRawAxis(3));
+    },
+  {&m_turret}));
 };
 
 void RobotContainer::ConfigureButtonBindings() {
   frc2::JoystickButton(&m_driverController, 4).OnTrue(frc2::cmd::RunOnce([this]{m_drive.ZeroHeading();}));
   frc2::JoystickButton(&m_driverController, 6).OnTrue(frc2::cmd::RunOnce([this]{m_drive.GetCurrentCommand()->Cancel();}));
-  // frc2::JoystickButton(&m_driverController, 1).WhileTrue(AutoAlign(&m_drive, &m_vision).ToPtr());
-  // yaksh team
+  if (!m_turret.resetDown && !m_turret.resetUp){
+    frc2::JoystickButton(&m_driverController, 5).WhileTrue(AutoLock(&m_turret, &m_vision).ToPtr());
+  }
+  frc2::JoystickButton(&m_driverController, 1).WhileTrue(AutoAlign(&m_drive, &m_vision).ToPtr());
+  frc2::JoystickButton(&m_driverController, 3).OnTrue(frc2::cmd::RunOnce([this]{m_turret.reset();}));
+
   // frc2::JoystickButton(&m_driverController, 2).OnTrue(moveServo(&m_arm, 45.0).ToPtr());
   // frc2::JoystickButton(&m_driverController, 1).OnTrue(moveServo(&m_arm, 0.0).ToPtr());
-  // yaksh's team
-  frc2::JoystickButton(&m_driverController, 2).OnTrue(moveServo(&m_arm, 45.0).ToPtr());
-  frc2::JoystickButton(&m_driverController, 1).OnTrue(moveServo(&m_arm, 0.0).ToPtr());
+  // // yaksh's team
+  // frc2::JoystickButton(&m_driverController, 2).OnTrue(moveServo(&m_arm, 45.0).ToPtr());
+  // frc2::JoystickButton(&m_driverController, 1).OnTrue(moveServo(&m_arm, 0.0).ToPtr());
 
   
-  //frc2::Trigger([this]{return m_copilotController.GetRawAxis(2)>0.1;}).WhileTrue(frc2::cmd::Run([this]{m_conveyer.RunConveyer();},{&m_conveyer}));
+  // frc2::Trigger([this]{return m_copilotController.GetRawAxis(2)>0.1;}).WhileTrue(frc2::cmd::Run([this]{m_conveyer.RunConveyer();},{&m_conveyer}));
   //frc2::Trigger([this]{return m_copilotController.GetRawAxis(3)>0.1;}).WhileTrue(frc2::cmd::Run([this]{m_conveyer.RunConveyer(true);},{&m_conveyer}));
   //   frc2::cmd::Sequence(
   //   RunConveyer(&m_conveyer).ToPtr().Until([this]{return sensor.Get();}),

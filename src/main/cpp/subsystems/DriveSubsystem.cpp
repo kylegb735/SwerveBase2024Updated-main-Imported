@@ -29,6 +29,8 @@
   #include <frc/Timer.h>
   #include <networktables/NetworkTableInstance.h>
   #include <frc/DriverStation.h>
+  #include <frc/controller/LinearQuadraticRegulator.h>
+
 
 
 
@@ -37,6 +39,7 @@
 
 
   DriveSubsystem::DriveSubsystem()
+    
     //Defining each Swereve Module
       : m_frontLeft{kFrontLeftDriveMotorID,
                     kFrontLeftTurningMotorID,
@@ -64,6 +67,7 @@
                   visionStdDevs
               }
 
+
         {
           pathplanner::RobotConfig config = pathplanner::RobotConfig::fromGUISettings();
 
@@ -90,6 +94,7 @@
         frc::SmartDashboard::PutData("IsRedAlliance", &m_fieldflip);
 
         }
+        
 
   bool DriveSubsystem::Fieldflip(){
     return m_fieldflip.GetSelected();
@@ -109,13 +114,67 @@
 
 
   
+  void DriveSubsystem::AddLimelightVision(){
+    auto inst = nt::NetworkTableInstance::GetDefault();
+    auto table = inst.GetTable("limelight");
+
+    if (!table) return;
+
+    // Alliance-aware key: blue/red versions match WPILib field coordinates.
+    bool isRed = frc::DriverStation::GetAlliance().value_or(frc::DriverStation::Alliance::kBlue)
+                == frc::DriverStation::Alliance::kRed;
+
+    std::string key = isRed ? "botpose_wpired" : "botpose_wpiblue";
+    std::vector<double> botpose = nt::NetworkTableInstance::GetDefault().GetEntry(key).GetDoubleArray(std::vector<double>(6, 0.0));
+
+    // If no detection, bail out.
+    double tv = table->GetNumber("tv", 0.0);
+    if (tv < 0.5 || botpose.size() < 6) return;
+
+    // Convert Limelight pose -> WPILib Pose2d
+    double x = botpose[0];  // meters
+    double y = botpose[1];  // meters
+    double yawDegrees = botpose[5];  // degrees
+    frc::Pose2d visionPose{
+        units::meter_t{x},
+        units::meter_t{y},
+        frc::Rotation2d(units::degree_t{yawDegrees})
+    };
+
+    // Get latency (ms) from Limelight network table keys (tl or botpose_latency)
+    double latencyMs = table->GetNumber("tl", 0.0);
+    latencyMs += table->GetNumber("cl", 0.0); // capture + pipeline latency
+    double latencySec = latencyMs / 1000.0;
+    double timestamp = frc::Timer::GetFPGATimestamp().value() - latencySec;
+
+    // Optional: reject wild jumps (>3m difference)
+    double dist = m_odometry.GetEstimatedPosition().Translation().Distance(visionPose.Translation()).value();
+    if (dist > 3.0) return;  // skip this update if it's obviously wrong
+
+    // Adjust vision trust dynamically (simple heuristic)
+    std::array<double, 3> measurementStdDevs = visionStdDevs; // base trust
+    double ta = table->GetNumber("ta", 0.0); // target area (larger = closer)
+    if (ta > 0.0) {
+      double factor = std::clamp(1.0 - ta / 30.0, 0.3, 1.0); // closer target = more trust
+      for (double& s : measurementStdDevs) s *= factor;
+    }
+
+    // Apply the vision correction (Kalman update)
+    m_odometry.AddVisionMeasurement(visionPose,units::time::second_t(timestamp),measurementStdDevs);
+    // Debug outputs
+    frc::SmartDashboard::PutNumber("VisionX", x);
+    frc::SmartDashboard::PutNumber("VisionY", y);
+    frc::SmartDashboard::PutNumber("VisionYaw", yawDegrees);
+    frc::SmartDashboard::PutNumber("VisionLatency", latencySec);
+  }
+
   void DriveSubsystem::Periodic() {
     // Implementation of subsystem periodic method goes here.
     m_odometry.Update(m_gyro.GetRotation2d(),
                       {m_frontLeft.GetPosition(), m_rearLeft.GetPosition(),
                       m_frontRight.GetPosition(), m_rearRight.GetPosition()});
 
-    m_vision.AddLimelightVision();
+    AddLimelightVision();
 
     // if (id > 0) { // tag detected
     //     // frc::Pose2d visionPose = m_vision.getBotPose2d(); // you can use the helper I showed earlier
@@ -158,6 +217,7 @@
     //   }
 
   }
+
 
   void DriveSubsystem::DriveOdo(units::meters_per_second_t xSpeed,
                             units::meters_per_second_t ySpeed,
@@ -287,17 +347,12 @@
 
   }
 
-  void DriveSubsystem::DriveWithJoysticks(double xJoy, double yJoy, double rotJoy, bool fieldRelative, bool halfSpeed){
-    if(halfSpeed){
-      xJoy = x_speedLimiter.Calculate(frc::ApplyDeadband(xJoy,0.08)*AutoConstants::kMaxSpeed.value()/4);
-      yJoy = y_speedLimiter.Calculate(frc::ApplyDeadband(yJoy,0.08)*AutoConstants::kMaxSpeed.value()/4);
-      rotJoy = rot_speedLimiter.Calculate(frc::ApplyDeadband(rotJoy,0.08)*AutoConstants::kMaxAngularSpeed.value()/4);
-    }
-    else{
-      xJoy = x_speedLimiter.Calculate(frc::ApplyDeadband(xJoy,0.08)*AutoConstants::kMaxSpeed.value());
-      yJoy = y_speedLimiter.Calculate(frc::ApplyDeadband(yJoy,0.08)*AutoConstants::kMaxSpeed.value());
-      rotJoy = rot_speedLimiter.Calculate(frc::ApplyDeadband(rotJoy,0.08)*AutoConstants::kMaxAngularSpeed.value());
-    }
+  void DriveSubsystem::DriveWithJoysticks(double xJoy, double yJoy, double rotJoy, bool fieldRelative){
+   
+    xJoy = x_speedLimiter.Calculate(frc::ApplyDeadband(xJoy,0.08)*AutoConstants::kMaxSpeed.value());
+    yJoy = y_speedLimiter.Calculate(frc::ApplyDeadband(yJoy,0.08)*AutoConstants::kMaxSpeed.value());
+    rotJoy = rot_speedLimiter.Calculate(frc::ApplyDeadband(rotJoy,0.08)*AutoConstants::kMaxAngularSpeed.value());
+    
     // xJoy = frc::ApplyDeadband(xJoy,0.05)*AutoConstants::kMaxSpeed.value();
     // yJoy = frc::ApplyDeadband(yJoy,0.05)*AutoConstants::kMaxSpeed.value();
     // rotJoy = frc::ApplyDeadband(rotJoy,0.05)*AutoConstants::kMaxAngularSpeed.value();
@@ -313,15 +368,15 @@
     // y = y_speedLimiter.Calculate(frc::ApplyDeadband(y,0.05));
     // const auto xSpeed = units::meters_per_second_t{x};
     // const auto ySpeed = units::meters_per_second_t{y};
-    if (m_vision.getID() == 1.0){
+    if (m_vision->getID() == 1.0){
       double rotCalc = rotatePID.Calculate(tx,0);
-      double xspeedCalc = speedxPID.Calculate(m_vision.getTagX(),0);
-      double yspeedCalc = speedyPID.Calculate(m_vision.getTagY(),-1);
+      double xspeedCalc = speedxPID.Calculate(m_vision->getTagX(),0);
+      double yspeedCalc = speedyPID.Calculate(m_vision->getTagY(),-1);
 
       // double yspeedCalc = speedyPID.Calculate(m_vision.getDistance(26), 24);
       Drive(units::meters_per_second_t(frc::ApplyDeadband(yspeedCalc,0.1)),units::meters_per_second_t(frc::ApplyDeadband(-xspeedCalc,0.075)),units::radians_per_second_t{frc::ApplyDeadband(rotCalc,0.075)},false);
       std::cout<<yspeedCalc<<std::endl;
-    }      
+    }
     else{
       Drive(units::meters_per_second_t(0),units::meters_per_second_t(0),units::radians_per_second_t(1),false);
     }
@@ -380,9 +435,9 @@
     m_gyro.Reset();
   }
 
-  double DriveSubsystem::GetTurnRate() {
-    // return m_gyro.GetAngularVelocityZWorld().GetValue().value();
-  }
+  // double DriveSubsystem::GetTurnRate() {
+  //   // return m_gyro.GetAngularVelocityZWorld().GetValue().value();
+  // }
 
   frc::Pose2d DriveSubsystem::GetEstimatedPose() {
     return m_odometry.GetEstimatedPosition();

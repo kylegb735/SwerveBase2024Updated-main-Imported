@@ -19,9 +19,10 @@
 #include "frc/DigitalInput.h"
 #include "subsystems/DriveSubsystem.h"
 #include "subsystems/ArmSubsystem.h"
+#include "subsystems/TurretSubsystem.h"
 #include <pathplanner/lib/auto/NamedCommands.h>
 #include <pathplanner/lib/commands/PathPlannerAuto.h>
-
+#include "commands/AutoLock.h"
 #include <frc/Servo.h>
 
 
@@ -44,6 +45,7 @@ class RobotContainer {
   DriveSubsystem m_drive;
   ArmSubsystem m_arm;
   VisionSubsystem m_vision;
+  TurretSubsystem m_turret;
 
 
   frc::DigitalInput sensor{0};
